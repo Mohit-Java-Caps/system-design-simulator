@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>System Design Simulator — Mohit Kumar</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@700;800&display=swap');
+:root{--bg:#0a0a0f;--s:#111118;--b:#1e1e2e;--t:#e8e8f0;--m:#55556a;--g:#42f7c8;--a:#7c6af7;--w:#f7c842;--r:#f7426a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font-family:'JetBrains Mono',monospace;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:24px 20px}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff}
+.logo span{color:var(--g)}
+.badge{font-size:10px;text-decoration:none;border:1px solid;padding:3px 10px;border-radius:20px;letter-spacing:1px}
+.system-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.stab{font-family:'JetBrains Mono',monospace;font-size:10px;padding:6px 14px;border-radius:6px;cursor:pointer;border:1px solid var(--b);background:transparent;color:var(--m);transition:all .15s}
+.stab:hover{border-color:var(--a);color:var(--a)}
+.stab.on{background:var(--a);border-color:var(--a);color:#fff}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:12px;margin-bottom:12px}
+.steps-panel{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:14px}
+.step-list{display:flex;flex-direction:column;gap:6px}
+.step-item{padding:9px 12px;border-radius:8px;cursor:pointer;border:1px solid transparent;transition:all .15s;font-size:11px;color:var(--m)}
+.step-item:hover{border-color:var(--b);color:var(--t)}
+.step-item.active{background:rgba(124,106,247,.12);border-color:rgba(124,106,247,.4);color:var(--a)}
+.step-item.done{color:var(--g)}
+.step-item.done::before{content:'✓ ';color:var(--g)}
+.step-num{font-size:9px;color:var(--m);margin-bottom:2px}
+.canvas-panel{background:var(--s);border:1px solid var(--b);border-radius:12px;overflow:hidden}
+.canvas-header{padding:12px 16px;border-bottom:1px solid var(--b);display:flex;justify-content:space-between;align-items:center}
+.canvas-title{font-size:11px;color:var(--t);font-weight:600}
+.canvas-sub{font-size:10px;color:var(--m)}
+svg#arch{width:100%;display:block}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.info-card{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:14px}
+.info-title{font-size:9px;color:var(--m);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.decision{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--b);font-size:11px;color:var(--m);line-height:1.5}
+.decision:last-child{border-bottom:none}
+.decision-icon{flex-shrink:0;margin-top:1px;font-size:14px}
+.scale-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:11px}
+.sb-label{width:110px;color:var(--m);font-size:10px}
+.sb-outer{flex:1;height:10px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.sb-fill{height:100%;border-radius:3px}
+.nav-row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.btn{font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 16px;border-radius:6px;cursor:pointer;border:1px solid var(--b);background:transparent;color:var(--m);transition:all .15s}
+.btn:hover{border-color:var(--a);color:var(--a)}
+.btn.primary{background:var(--a);border-color:var(--a);color:#fff}
+.btn.primary:hover{opacity:.85}
+.progress-wrap{flex:1;height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--a);border-radius:2px;transition:width .4s ease}
+.progress-label{font-size:10px;color:var(--m);white-space:nowrap}
+.foot{text-align:center;font-size:10px;color:var(--m);padding:6px 0 12px}
+.foot a{color:var(--a);text-decoration:none}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="logo">System Design<span>Sim</span></div>
+    <div style="font-size:10px;color:var(--m);letter-spacing:2px;margin-top:3px">INTERVIEW ARCHITECTURE BUILDER</div>
+  </div>
+  <a class="badge" style="color:var(--a);border-color:var(--a)" href="https://github.com/Mohit-Java-Caps/system-design-case-studies" target="_blank">Mohit-Java-Caps</a>
+</header>
+
+<div class="system-tabs">
+  <button class="stab on" onclick="loadSystem('url',this)">URL Shortener</button>
+  <button class="stab" onclick="loadSystem('feed',this)">News Feed</button>
+  <button class="stab" onclick="loadSystem('payment',this)">Payment System</button>
+  <button class="stab" onclick="loadSystem('chat',this)">Chat App</button>
+  <button class="stab" onclick="loadSystem('storage',this)">File Storage</button>
+</div>
+
+<div class="nav-row">
+  <button class="btn" onclick="prevStep()">&#8249; Prev</button>
+  <button class="btn primary" onclick="nextStep()">Next step &#8250;</button>
+  <div class="progress-wrap"><div class="progress-fill" id="prog"></div></div>
+  <div class="progress-label" id="prog-label">Step 1 / 1</div>
+</div>
+
+<div class="layout">
+  <div class="steps-panel">
+    <div style="font-size:9px;color:var(--m);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">Design steps</div>
+    <div class="step-list" id="step-list"></div>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-header">
+      <div class="canvas-title" id="canvas-title">Architecture diagram</div>
+      <div class="canvas-sub" id="canvas-sub">Select a step</div>
+    </div>
+    <svg id="arch" viewBox="0 0 640 340"></svg>
+  </div>
+</div>
+
+<div class="info-grid">
+  <div class="info-card">
+    <div class="info-title">Design decisions</div>
+    <div id="decisions"></div>
+  </div>
+  <div class="info-card">
+    <div class="info-title">Scale estimates</div>
+    <div id="scale-bars"></div>
+    <div style="font-size:10px;color:var(--m);margin-top:8px" id="scale-note"></div>
+  </div>
+</div>
+
+<div class="foot">Built by <a href="https://github.com/Mohit-Java-Caps">Mohit Kumar</a> — Java Full Stack Engineer @ Cognizant &nbsp;·&nbsp; <a href="https://github.com/Mohit-Java-Caps/system-design-case-studies">system-design-case-studies</a></div>
+</div>
+
+<script>
+const SYSTEMS={
+  url:{
+    name:'URL Shortener (bit.ly)',
+    steps:[
+      {label:'Requirements',sub:'Define scope'},
+      {label:'API design',sub:'REST endpoints'},
+      {label:'Data model',sub:'Schema design'},
+      {label:'Core service',sub:'ID generation'},
+      {label:'Read path',sub:'Caching layer'},
+      {label:'Scale out',sub:'Horizontal scaling'},
+    ],
+    diagrams:[
+      // Step 0: requirements
+      (s)=>`<text x="320" y="40" text-anchor="middle" fill="#e8e8f0" font-size="13" font-weight="600" font-family="JetBrains Mono">Requirements</text>${req(s,[['POST /shorten','Input: long URL','Returns: short code'],['GET /{code}','Input: short code','Returns: 301 redirect'],['Scale','100M URLs stored','10K reads/sec']])}`,
+      // Step 1: API
+      (s)=>flowH(s,[{l:'Client',c:'#7c6af7'},{l:'API Gateway',c:'#42a9f7'},{l:'URL Service',c:'#1D9E75'},{l:'DB',c:'#f7c842'}],[['POST /shorten'],['validate + rate limit'],['generate code'],['store mapping']]),
+      // Step 2: schema
+      (s)=>schema(s,'urls',['id BIGINT PK','short_code VARCHAR(7) INDEX','long_url TEXT','user_id VARCHAR','created_at TIMESTAMP','expiry TIMESTAMP']),
+      // Step 3: service
+      (s)=>algo(s,'ID Generation — Base62 encoding',[
+        'Auto-increment ID (no collision) → 1000001',
+        'Encode to Base62 (a-z A-Z 0-9) → "3d7kpQ2"',
+        '62^7 = 3.5 trillion unique codes',
+        'Same URL always returns same code (idempotent)',
+        'Check cache before DB on write (dedup)'
+      ]),
+      // Step 4: caching
+      (s)=>flowH(s,[{l:'Client',c:'#7c6af7'},{l:'CDN Edge',c:'#f742c8'},{l:'Redis Cache',c:'#f7426a'},{l:'PostgreSQL',c:'#f7c842'}],[['GET /abc123'],['cache hit? yes→return'],['key→value O(1)'],['fallback only']]),
+      // Step 5: scale
+      (s)=>scaleArch(s),
+    ],
+    decisions:[
+      [{icon:'🗄️',txt:'PostgreSQL for write, Redis for reads — 90%+ cache hit rate expected'},{icon:'🔑',txt:'Base62(auto-increment ID) — zero hash collision, no birthday problem'},{icon:'🔁',txt:'Idempotency: same URL always returns same short code (check by hash)'}],
+      [{icon:'🚪',txt:'API Gateway handles auth, rate limiting, TLS termination'},{icon:'📡',txt:'REST over gRPC — simpler client integration, works from browsers'},{icon:'⚡',txt:'301 redirect (permanent) vs 302 (temporary) — 301 lets browser cache the redirect'}],
+      [{icon:'📐',txt:'short_code as indexed VARCHAR(7) — lookup is O(log n) B-tree'},{icon:'🗑️',txt:'Soft deletes only — expiry column + background cleanup job'},{icon:'📊',txt:'Separate analytics table — never join on hot path'}],
+      [{icon:'🔢',txt:'Auto-increment avoids distributed ID coordination overhead'},{icon:'🔒',txt:'If distributed: Snowflake ID (timestamp + datacenter + sequence)'},{icon:'⚠️',txt:'Never use hash of URL — collision probability grows with scale'}],
+      [{icon:'💾',txt:'Redis TTL matches URL expiry — cache invalidation is automatic'},{icon:'🌍',txt:'CDN caches redirects at edge — reduces origin latency to < 5ms'},{icon:'❌',txt:'Cache miss → DB query → populate cache (cache-aside pattern)'}],
+      [{icon:'⚖️',txt:'Read replicas handle 10K reads/sec — write master only gets 100/sec'},{icon:'🔀',txt:'Consistent hashing to distribute URLs across shards by short_code[0]'},{icon:'📈',txt:'One shard per 100M URLs — easy to add shards without rebalancing'}],
+    ],
+    scales:[
+      [{l:'Reads/sec',v:10000,max:10000,c:'#42f7c8'},{l:'Writes/sec',v:100,max:10000,c:'#7c6af7'},{l:'Storage',v:20,max:100,c:'#f7c842'},'Storage: ~200 bytes/URL × 100M = ~20 GB (tiny, fits on one server)'],
+      [{l:'Reads/sec',v:10000,max:10000,c:'#42f7c8'},{l:'Rate limit',v:60,max:100,c:'#f7426a'},{l:'API nodes',v:30,max:100,c:'#7c6af7'},'API Gateway: 3 nodes handle 10K req/sec easily at ~3K req/sec each'],
+      [{l:'DB writes',v:100,max:10000,c:'#7c6af7'},{l:'Index size',v:15,max:100,c:'#f7c842'},{l:'Row size',v:2,max:100,c:'#42f7c8'},'Schema is write-light — 100 new URLs/sec, 1 read per URL after creation'],
+      [{l:'Hash ops',v:95,max:100,c:'#42f7c8'},{l:'DB calls',v:5,max:100,c:'#f7426a'},{l:'Latency',v:20,max:100,c:'#f7c842'},'Base62 encode: ~1 microsecond. 95% of redirects served from cache.'],
+      [{l:'Cache hit',v:90,max:100,c:'#42f7c8'},{l:'Cache miss',v:10,max:100,c:'#f7426a'},{l:'CDN hit',v:70,max:100,c:'#7c6af7'},'Target: 90% Redis hit rate + 70% CDN hit → only 3% reach PostgreSQL'],
+      [{l:'Read nodes',v:5,max:10,c:'#42f7c8'},{l:'Write nodes',v:1,max:10,c:'#7c6af7'},{l:'Shards',v:3,max:10,c:'#f7c842'},'5 read replicas handle peak. 3 shards = 300M URL capacity before re-sharding.'],
+    ]
+  },
+  feed:{
+    name:'News Feed (Twitter-style)',
+    steps:[{label:'Requirements'},{label:'Fan-out strategy'},{label:'Data storage'},{label:'Feed generation'},{label:'Caching layer'},{label:'Scale at Twitter'}],
+    diagrams:[
+      (s)=>req(s,[['Post tweet','140 chars, media URL','append-only'],['Load feed','20 tweets from followed','< 200ms p99'],['Scale','500M users','300K reads/sec']]),
+      (s)=>flowH(s,[{l:'Tweet created',c:'#7c6af7'},{l:'Kafka',c:'#f7426a'},{l:'Fan-out worker',c:'#42a9f7'},{l:'Feed cache',c:'#42f7c8'}],[['publish event'],['partition by userId'],['write to followers'],['Redis sorted set']]),
+      (s)=>schema(s,'tweets',['tweet_id BIGINT (Snowflake)','user_id BIGINT','content VARCHAR(280)','media_url TEXT','created_at TIMESTAMP','like_count INT']),
+      (s)=>algo(s,'Hybrid fan-out strategy',[
+        'Normal users (< 10K followers): write fan-out',
+        '→ On post: write postId to all followers feed caches',
+        'Celebrities (> 10K followers): read fan-out',
+        '→ On load: fetch their posts and merge with cached feed',
+        'At read: merge pre-built feed + celebrity real-time posts'
+      ]),
+      (s)=>flowH(s,[{l:'User loads feed',c:'#7c6af7'},{l:'Redis sorted set',c:'#f7426a'},{l:'Celebrity posts',c:'#f742c8'},{l:'Merge + sort',c:'#42f7c8'}],[['GET /feed'],['O(log n) range query'],['on-demand pull'],['return top 20']]),
+      (s)=>algo(s,'Twitter-scale numbers',[
+        '500M users, 200B tweets stored (Cassandra)',
+        '300K reads/sec served from Redis (< 1ms p99)',
+        'Fan-out workers: ~4000 Kafka consumers',
+        'Celebrity threshold: 10K followers → flip to pull',
+        'Feed cache TTL: 24h, max 800 tweets per user cached'
+      ]),
+    ],
+    decisions:[
+      [{icon:'📋',txt:'Read-heavy (300K/sec) vs write-light (100/sec) — optimize for reads'},{icon:'⏱️',txt:'Eventual consistency OK — feed can lag 1-2 seconds'},{icon:'📱',txt:'Pagination: cursor-based (last seen tweetId), not OFFSET — scales to billions'}],
+      [{icon:'🔀',txt:'Hybrid fan-out: push for normals, pull for celebrities — best of both'},{icon:'⚡',txt:'Kafka partitioned by userId ensures all tweets from one user stay ordered'},{icon:'🎯',txt:'Fan-out workers run in parallel — one Kafka partition per 1M users'}],
+      [{icon:'💾',txt:'Cassandra for tweets: write-optimized, ordered by time, petabyte-scale'},{icon:'🔵',txt:'PostgreSQL for user graph (follows) — relational, < 1M rows/user'},{icon:'📸',txt:'Media stored in S3, URL in tweet — never store blobs in DB'}],
+      [{icon:'🌟',txt:'Celebrity detection: precomputed daily batch job, updated on follow events'},{icon:'🔄',txt:'Feed rebuild on follow: backfill last 20 tweets from new followee'},{icon:'❌',txt:'Unfollow: lazy eviction — just stop writing, TTL handles the rest'}],
+      [{icon:'🚀',txt:'Redis Sorted Set: score=timestamp, member=tweetId — O(log n) insert, O(1) range'},{icon:'📦',txt:'Cache only tweetIds in feed — fetch tweet content by ID separately'},{icon:'💡',txt:'L1: local process cache (10ms). L2: Redis cluster (< 1ms). L3: Cassandra'}],
+      [{icon:'🌍',txt:'Multi-region active-active — users read from nearest datacenter'},{icon:'🔁',txt:'Cross-region replication via Kafka — async, tolerate 2s lag'},{icon:'📊',txt:'4000 Kafka consumers handle 100K tweets/sec fan-out'}],
+    ],
+    scales:[
+      [{l:'Reads/sec',v:300000,max:300000,c:'#42f7c8'},{l:'Writes/sec',v:100,max:300000,c:'#7c6af7'},{l:'Users (M)',v:500,max:500,c:'#f7c842'},'Read:write ratio 3000:1 — this is why we optimize aggressively for reads'],
+      [{l:'Fan-out ops',v:95,max:100,c:'#42f7c8'},{l:'Celebrity pull',v:5,max:100,c:'#f7426a'},{l:'Kafka lag',v:10,max:100,c:'#f7c842'},'95% of tweets go through write fan-out (normal users < 10K followers)'],
+      [{l:'Cassandra nodes',v:40,max:100,c:'#42f7c8'},{l:'Replication factor',v:3,max:10,c:'#7c6af7'},{l:'Write latency',v:5,max:100,c:'#f7c842'},'Cassandra: 3x replication across 3 DCs — survives full DC outage'],
+      [{l:'Cache hits',v:98,max:100,c:'#42f7c8'},{l:'DB fallback',v:2,max:100,c:'#f7426a'},{l:'Feed latency',v:15,max:100,c:'#f7c842'},'98% of feed loads served from Redis — DB only on cold start or cache miss'],
+      [{l:'Redis hit rate',v:99,max:100,c:'#42f7c8'},{l:'Feed cache TTL',v:24,max:48,c:'#7c6af7'},{l:'Tweets cached',v:800,max:1000,c:'#f7c842'},'Twitter caches up to 800 tweets per user — p99 user never goes cold'],
+      [{l:'Data centers',v:3,max:5,c:'#42f7c8'},{l:'Kafka consumers',v:4000,max:5000,c:'#7c6af7'},{l:'Redis nodes',v:200,max:500,c:'#f7c842'},'200 Redis nodes hold feed caches for 500M users — ~10MB per node average'],
+    ]
+  },
+  payment:{
+    name:'Payment Processing System',
+    steps:[{label:'Requirements'},{label:'State machine'},{label:'Idempotency'},{label:'Double-spend fix'},{label:'Gateway integration'},{label:'Reconciliation'}],
+    diagrams:[
+      (s)=>req(s,[['Charge payment','Card/UPI/Wallet','< 3 sec end-to-end'],['Idempotency','Same request = 1 charge','No duplicates ever'],['Exactly-once','Critical correctness','No double-charge']]),
+      (s)=>algo(s,'Payment state machine',[
+        'INITIATED → created in DB, not yet sent',
+        'PROCESSING → sent to gateway, awaiting response',
+        'SUCCESS → gateway confirmed, money moved',
+        'FAILED → gateway declined or timeout',
+        'REFUNDED → customer requested reversal',
+        'DISPUTED → chargeback raised by bank'
+      ]),
+      (s)=>flowH(s,[{l:'Client',c:'#7c6af7'},{l:'Idempotency check',c:'#f7c842'},{l:'Payment service',c:'#42f7c8'},{l:'Redis store',c:'#f7426a'}],[['POST + key'],['key seen before?'],['process once'],['cache result 24h']]),
+      (s)=>algo(s,'Preventing double-spend',[
+        'Wallet debit: SELECT FOR UPDATE on wallet row',
+        '→ Pessimistic lock: only one thread can debit',
+        'Or: AtomicInteger CAS for in-memory wallet',
+        'Idempotency key: Redis SET NX (set if not exists)',
+        'PROCESSING state: concurrent duplicate = 409 Conflict'
+      ]),
+      (s)=>flowH(s,[{l:'Payment svc',c:'#7c6af7'},{l:'Circuit breaker',c:'#f742c8'},{l:'Stripe/Razorpay',c:'#42a9f7'},{l:'Status poller',c:'#42f7c8'}],[['charge request'],['3 retries + backoff'],['POST /charge'],['poll if timeout']]),
+      (s)=>algo(s,'Reconciliation — nightly job',[
+        '1. Query our DB: all SUCCESS payments in last 24h',
+        '2. Download gateway settlement file (CSV)',
+        '3. Compare: amount, currency, timestamp match?',
+        '4. Discrepancy found → alert + manual review queue',
+        '5. Missing in gateway → investigate, may need retry',
+        '6. Extra in gateway → double-charge, auto-refund'
+      ]),
+    ],
+    decisions:[
+      [{icon:'💳',txt:'Never store raw card numbers — tokenize via Stripe Vault/Braintree'},{icon:'🔒',txt:'PCI-DSS compliance: card data never touches our servers'},{icon:'⏱️',txt:'< 3 second SLA: 1s our service + 2s gateway (Stripe p99 = 1.2s)'}],
+      [{icon:'🔄',txt:'State machine enforced at DB level (CHECK constraint) — no invalid states'},{icon:'📝',txt:'Audit log: append-only event table — never UPDATE, only INSERT'},{icon:'🚫',txt:'FAILED is terminal — create a new payment object for retry'}],
+      [{icon:'🔑',txt:'Client generates UUID per logical payment (button click = one UUID)'},{icon:'⏳',txt:'Key TTL: 24 hours (same as Stripe) — safe re-try window'},{icon:'⚡',txt:'Redis SET NX: atomic check-and-set in one network round trip'}],
+      [{icon:'🔐',txt:'SELECT FOR UPDATE: DB-level row lock prevents concurrent debits'},{icon:'⚙️',txt:'AtomicInteger CAS: software-level compare-and-swap for wallet'},{icon:'🔁',txt:'Saga compensation: if payment fails, release inventory (choreography)'}],
+      [{icon:'🛡️',txt:'Circuit breaker opens after 3 failures — stops hammering dead gateway'},{icon:'🔄',txt:'Exponential backoff: 1s, 2s, 4s — prevents thundering herd on recovery'},{icon:'❓',txt:'Timeout ≠ failure — always poll gateway for authoritative status'}],
+      [{icon:'📊',txt:'Settlement file downloaded at 2AM — process before market opens'},{icon:'🚨',txt:'Alert threshold: > 0.01% discrepancy rate triggers immediate oncall'},{icon:'💰',txt:'Extra charges auto-refunded within 1 hour — SLA for customer trust'}],
+    ],
+    scales:[
+      [{l:'TPS (peak)',v:1000,max:1000,c:'#42f7c8'},{l:'Latency (ms)',v:300,max:3000,c:'#7c6af7'},{l:'Success rate',v:99,max:100,c:'#f7c842'},'1000 transactions/sec at peak. 99% success rate target (SLA).'],
+      [{l:'Valid transitions',v:6,max:10,c:'#42f7c8'},{l:'Audit events/day',v:80,max:100,c:'#7c6af7'},{l:'State log size',v:20,max:100,c:'#f7c842'},'6 valid state transitions enforced. Audit log: ~50 bytes × 1M payments/day = 50MB.'],
+      [{l:'Dedup rate',v:2,max:100,c:'#42f7c8'},{l:'Key hit rate',v:98,max:100,c:'#7c6af7'},{l:'Redis latency',v:1,max:10,c:'#f7c842'},'2% of requests are duplicate retries. Redis SET NX completes in < 1ms.'],
+      [{l:'Lock contention',v:3,max:100,c:'#42f7c8'},{l:'CAS retries',v:5,max:100,c:'#7c6af7'},{l:'DB lock wait',v:2,max:100,c:'#f7426a'},'Only 3% of wallet debits face contention. CAS retries avg 1.05 per operation.'],
+      [{l:'Gateway success',v:98,max:100,c:'#42f7c8'},{l:'Timeout rate',v:1,max:100,c:'#f7c842'},{l:'CB open rate',v:0,max:100,c:'#f7426a'},'98% gateway calls succeed first try. Circuit breaker rarely opens (< 0.01% of time).'],
+      [{l:'Discrepancy rate',v:1,max:100,c:'#42f7c8'},{l:'Auto-resolved',v:95,max:100,c:'#7c6af7'},{l:'Manual review',v:5,max:100,c:'#f7426a'},'0.01% discrepancy rate. 95% auto-resolved. 5% flagged for human review.'],
+    ]
+  },
+  chat:{name:'Chat App (WhatsApp-style)',steps:[{label:'Requirements'},{label:'WebSocket design'},{label:'Message routing'},{label:'Storage model'},{label:'Delivery status'},{label:'Scale'}],
+    diagrams:[
+      (s)=>req(s,[['1:1 messaging','Real-time delivery','< 100ms'],['Group chat','Up to 256 members','Fan-out required'],['Delivery status','Sent → Delivered → Read','receipt tracking']]),
+      (s)=>flowH(s,[{l:'Sender',c:'#7c6af7'},{l:'Chat server',c:'#42a9f7'},{l:'Message queue',c:'#f7426a'},{l:'Recipient',c:'#42f7c8'}],[['WebSocket send'],['persist + route'],['Kafka fan-out'],['WebSocket push']]),
+      (s)=>algo(s,'Message routing with presence',[
+        'User connects → register userId → server mapping (Redis)',
+        'Send message → lookup recipient server in Redis',
+        'Same server → direct push via WebSocket',
+        'Different server → route via Kafka message queue',
+        'Offline user → store in message queue with TTL'
+      ]),
+      (s)=>schema(s,'messages',['msg_id BIGINT (Snowflake)','conversation_id BIGINT','sender_id BIGINT','content TEXT (encrypted)','media_url TEXT','sent_at TIMESTAMP','status ENUM(sent,delivered,read)']),
+      (s)=>algo(s,'Three delivery receipts',[
+        'SENT: message stored in our DB + Kafka → single tick',
+        'DELIVERED: recipient device ACKed receipt → double tick',
+        'READ: recipient opened conversation → blue ticks',
+        'Receipt stored as event: msg_id + user_id + timestamp',
+        'Sender subscribes to receipt events via WebSocket'
+      ]),
+      (s)=>algo(s,'Scale: WhatsApp numbers',[
+        '2 billion users, 100 billion messages/day',
+        '60 billion delivered by servers daily',
+        'WebSocket connections: 1 per user = 2B connections',
+        'Cassandra for message storage (write-optimized)',
+        'Erlang/Elixir-style: 1 process per connection'
+      ]),
+    ],
+    decisions:[
+      [{icon:'🔌',txt:'WebSocket (persistent) not HTTP polling — push, not pull'},{icon:'🔢',txt:'Snowflake IDs: sortable by time, unique across servers — no coordination needed'},{icon:'🔐',txt:'End-to-end encryption: keys never leave devices (Signal Protocol)'}],
+      [{icon:'🌐',txt:'Load balancer routes user to nearest chat server (sticky session by userId)'},{icon:'📡',txt:'WebSocket keep-alive: ping every 30s — detect dead connections'},{icon:'⚡',txt:'Connection upgrade: HTTP → WebSocket — all messages on one TCP connection'}],
+      [{icon:'🗺️',txt:'Redis hash: userId → serverId — O(1) lookup for routing'},{icon:'📬',txt:'Kafka for cross-server routing — ordered, durable, at-least-once'},{icon:'💾',txt:'Offline queue TTL: 30 days — same as WhatsApp message retention'}],
+      [{icon:'📊',txt:'Cassandra: partition key = conversation_id — all messages in order'},{icon:'🔄',txt:'Column: msg_id (Snowflake) as clustering key — time-sortable without index'},{icon:'💡',txt:'Fan-out for groups: Kafka topic per group, one consumer per member'}],
+      [{icon:'✅',txt:'Single tick = server ack. Double tick = device ack. Blue = read event.'},{icon:'📨',txt:'Receipt backlog: if sender offline, queue receipts until reconnect'},{icon:'🚫',txt:'Read receipts are opt-out — privacy setting disables blue tick'}],
+      [{icon:'🌍',txt:'Deploy in 35+ regions — message latency < 100ms globally'},{icon:'⚡',txt:'XMPP/custom protocol over WebSocket — binary framing for efficiency'},{icon:'📱',txt:'Mobile: FCM/APNs push when offline → wake app → fetch messages'}],
+    ],
+    scales:[
+      [{l:'Messages/day (B)',v:100,max:100,c:'#42f7c8'},{l:'Active users (M)',v:2000,max:2000,c:'#7c6af7'},{l:'P99 latency ms',v:100,max:1000,c:'#f7c842'},'100 billion messages/day = 1.15M messages/second at peak'],
+      [{l:'Connections (B)',v:2,max:2,c:'#42f7c8'},{l:'Servers needed',v:40,max:100,c:'#7c6af7'},{l:'RAM/server (GB)',v:50,max:100,c:'#f7c842'},'2B WebSocket connections — need servers with high file descriptor limits'],
+      [{l:'Redis lookups/sec',v:1150000,max:1150000,c:'#42f7c8'},{l:'Kafka msgs/sec',v:5,max:100,c:'#7c6af7'},{l:'Cross-shard %',v:5,max:100,c:'#f7c842'},'95% same-server routing. Only 5% need Kafka cross-server hop.'],
+      [{l:'Cassandra nodes',v:60,max:100,c:'#42f7c8'},{l:'Replication',v:3,max:5,c:'#7c6af7'},{l:'Write latency ms',v:3,max:100,c:'#f7c842'},'60 Cassandra nodes × 3 replicas. < 3ms write latency for message storage.'],
+      [{l:'Receipt events/sec',v:3000000,max:3000000,c:'#42f7c8'},{l:'Redis receipt TTL',v:7,max:30,c:'#7c6af7'},{l:'Queue depth',v:10,max:100,c:'#f7c842'},'3M receipt events/second (each message generates 2 receipts minimum)'],
+      [{l:'Data centers',v:35,max:35,c:'#42f7c8'},{l:'Server processes (K)',v:50,max:100,c:'#7c6af7'},{l:'Efficiency score',v:95,max:100,c:'#f7c842'},'50K server processes. WhatsApp served 2B users with ~50 engineers.'],
+    ]
+  },
+  storage:{name:'File Storage (S3/Drive-style)',steps:[{label:'Requirements'},{label:'Upload design'},{label:'Storage layer'},{label:'Deduplication'},{label:'CDN + delivery'},{label:'Scale'}],
+    diagrams:[
+      (s)=>req(s,[['Upload files','Up to 5 GB each','chunked upload'],['Download files','Low latency','via CDN edge'],['Deduplication','Same file = 1 copy','SHA-256 hash']]),
+      (s)=>flowH(s,[{l:'Client',c:'#7c6af7'},{l:'Upload API',c:'#42a9f7'},{l:'Chunk store',c:'#f7c842'},{l:'Assemble job',c:'#42f7c8'}],[['initiate session'],['upload 5MB chunks'],['store chunks'],['merge on complete']]),
+      (s)=>algo(s,'Storage architecture',[
+        'Metadata (name, owner, size, hash) → PostgreSQL',
+        'File content (bytes) → Object storage (S3)',
+        'Never store binary blobs in the database!',
+        'storageKey = "files/" + sha256[0:16] + "/" + name',
+        'One storage object serves many users (dedup)'
+      ]),
+      (s)=>flowH(s,[{l:'Upload',c:'#7c6af7'},{l:'SHA-256 hash',c:'#f7c842'},{l:'Hash exists?',c:'#f7426a'},{l:'Storage',c:'#42f7c8'}],[['complete upload'],['hash full file'],['yes→reuse key'],['no→store once']]),
+      (s)=>flowH(s,[{l:'Download req',c:'#7c6af7'},{l:'CDN edge',c:'#42a9f7'},{l:'S3 origin',c:'#f7c842'},{l:'Client',c:'#42f7c8'}],[['GET /file?sig=...'],['cache hit? return'],['cache miss: fetch'],['stream bytes']]),
+      (s)=>algo(s,'S3-scale durability',[
+        '11 nines durability = lose 1 object per 100 billion/year',
+        'Achieved via: 3 copies across 3 availability zones',
+        'Erasure coding: store N data + K parity blocks',
+        'Cross-region replication: async copy to backup region',
+        'Signed URLs with TTL: private files, no server proxy'
+      ]),
+    ],
+    decisions:[
+      [{icon:'📦',txt:'Chunk size: 5-100 MB — balance parallelism vs retry cost'},{icon:'🔄',txt:'Resumable upload: client tracks last chunk index — resume on failure'},{icon:'🦠',txt:'Virus scan: async after upload — do not block user on scan completion'}],
+      [{icon:'⏫',txt:'Multi-part upload: S3 CompleteMultipartUpload merges chunks server-side'},{icon:'📊',txt:'Progress: presigned URL per chunk — client uploads directly to S3 (bypass server)'},{icon:'🛡️',txt:'Chunk integrity: SHA-256 per chunk — detect corruption before assembly'}],
+      [{icon:'🗄️',txt:'PostgreSQL: metadata only (name, owner, hash, key) — < 200 bytes/file'},{icon:'🪣',txt:'S3: content-addressable storage — key is the SHA-256 hash'},{icon:'📁',txt:'Folder structure: stored as virtual prefix, not real directories in S3'}],
+      [{icon:'💡',txt:'Dropbox reported 60% storage savings via cross-user deduplication'},{icon:'🔒',txt:'Privacy: hash match does not reveal who else has the file'},{icon:'🗑️',txt:'Reference counting: delete object from S3 only when zero users reference it'}],
+      [{icon:'🌍',txt:'CDN: CloudFront/Fastly in front of S3 — downloads bypass your servers'},{icon:'🔑',txt:'Signed URL = HMAC(objectKey + expiry + secretKey) — unforgeable'},{icon:'⚡',txt:'First request: CDN miss → S3. Subsequent: CDN hit — < 10ms globally'}],
+      [{icon:'🔢',txt:'11 nines = lose 1 object per 100 billion per year (extraordinary)'},{icon:'✂️',txt:'Erasure coding: 6 data + 2 parity blocks = survive 2 disk failures'},{icon:'🌐',txt:'Cross-region: async replica in secondary region — RPO < 15 minutes'}],
+    ],
+    scales:[
+      [{l:'Files stored (B)',v:1,max:1,c:'#42f7c8'},{l:'Active users (M)',v:100,max:100,c:'#7c6af7'},{l:'Upload GB/day',v:50,max:100,c:'#f7c842'},'1 billion files. Avg 100KB = 100 TB total storage (S3 scales to exabytes)'],
+      [{l:'Chunk size MB',v:5,max:100,c:'#42f7c8'},{l:'Parallel chunks',v:5,max:20,c:'#7c6af7'},{l:'Retry rate %',v:2,max:100,c:'#f7c842'},'5MB chunks × 5 parallel = 25 MB/s minimum upload speed per session'],
+      [{l:'DB row size B',v:200,max:1000,c:'#42f7c8'},{l:'S3 cost vs DB',v:10,max:100,c:'#7c6af7'},{l:'Metadata rows (B)',v:1,max:1,c:'#f7c842'},'200 bytes × 1B files = 200 GB metadata in PostgreSQL — easily manageable'],
+      [{l:'Dedup savings %',v:60,max:100,c:'#42f7c8'},{l:'Hash time ms',v:5,max:100,c:'#7c6af7'},{l:'Unique files %',v:40,max:100,c:'#f7c842'},'60% dedup rate. Only 40% of uploads actually write new bytes to S3.'],
+      [{l:'CDN hit rate %',v:85,max:100,c:'#42f7c8'},{l:'S3 requests %',v:15,max:100,c:'#7c6af7'},{l:'CDN latency ms',v:10,max:100,c:'#f7c842'},'85% CDN hit rate. Only 15% of downloads reach S3 origin server.'],
+      [{l:'Availability %',v:99999,max:100000,c:'#42f7c8'},{l:'AZs',v:3,max:5,c:'#7c6af7'},{l:'Regions',v:2,max:5,c:'#f7c842'},'99.999% availability (5 nines = 5 min downtime/year). 3 AZs + 2 regions.'],
+    ]
+  }
+};
+
+let curSys='url',curStep=0,visited=new Set([0]);
+
+function loadSystem(key,el){
+  curSys=key;curStep=0;visited=new Set([0]);
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderAll();
+}
+
+function nextStep(){
+  const sys=SYSTEMS[curSys];
+  if(curStep<sys.steps.length-1){curStep++;visited.add(curStep);renderAll();}
+}
+function prevStep(){
+  if(curStep>0){curStep--;renderAll();}
+}
+
+function renderAll(){
+  renderSteps();renderDiagram();renderInfo();renderScale();renderNav();
+}
+
+function renderSteps(){
+  const sys=SYSTEMS[curSys];
+  const list=document.getElementById('step-list');
+  list.innerHTML='';
+  sys.steps.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='step-item'+(i===curStep?' active':visited.has(i)&&i!==curStep?' done':'');
+    d.innerHTML=`<div class="step-num">Step ${i+1}</div>${s.label}${s.sub?'<br><span style="font-size:9px;color:var(--m)">'+s.sub+'</span>':''}`;
+    d.onclick=()=>{curStep=i;visited.add(i);renderAll();};
+    list.appendChild(d);
+  });
+}
+
+function renderNav(){
+  const sys=SYSTEMS[curSys];
+  const pct=Math.round((curStep+1)/sys.steps.length*100);
+  document.getElementById('prog').style.width=pct+'%';
+  document.getElementById('prog-label').textContent='Step '+(curStep+1)+' / '+sys.steps.length;
+}
+
+function renderDiagram(){
+  const sys=SYSTEMS[curSys];
+  const fn=sys.diagrams[curStep];
+  const svg=document.getElementById('arch');
+  svg.innerHTML=fn?fn(curStep):'';
+  document.getElementById('canvas-title').textContent=sys.name;
+  document.getElementById('canvas-sub').textContent=sys.steps[curStep].label+(sys.steps[curStep].sub?' — '+sys.steps[curStep].sub:'');
+}
+
+function renderInfo(){
+  const sys=SYSTEMS[curSys];
+  const decisions=sys.decisions[curStep]||[];
+  const cont=document.getElementById('decisions');
+  cont.innerHTML=decisions.map(d=>`<div class="decision"><span class="decision-icon">${d.icon}</span><span>${d.txt}</span></div>`).join('');
+}
+
+function renderScale(){
+  const sys=SYSTEMS[curSys];
+  const sc=sys.scales[curStep];
+  if(!sc) return;
+  const bars=sc.slice(0,-1);
+  const note=sc[sc.length-1];
+  const cont=document.getElementById('scale-bars');
+  cont.innerHTML=bars.map(b=>{
+    const pct=Math.min(100,Math.round(b.v/b.max*100));
+    const display=b.v>=1000000?Math.round(b.v/1000)+'K':b.v>=1000?b.v.toLocaleString():b.v;
+    return `<div class="scale-bar"><div class="sb-label">${b.l}</div><div class="sb-outer"><div class="sb-fill" style="width:${pct}%;background:${b.c}20;border-right:2px solid ${b.c}"></div></div><span style="font-size:10px;color:${b.c};min-width:50px;text-align:right">${display}</span></div>`;
+  }).join('');
+  document.getElementById('scale-note').textContent=note;
+}
+
+function req(s,rows){
+  const W=620,H=260,cols=rows.length;
+  const bw=160,bh=120,gap=(W-cols*bw)/(cols+1);
+  let out='';
+  const colors=['#7c6af7','#42f7c8','#f7c842'];
+  rows.forEach((r,i)=>{
+    const x=gap+(bw+gap)*i,y=70;
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="8" fill="${colors[i]}15" stroke="${colors[i]}50" stroke-width="1"/>`;
+    out+=`<text x="${x+bw/2}" y="${y+22}" text-anchor="middle" fill="${colors[i]}" font-size="11" font-weight="600" font-family="JetBrains Mono">${r[0]}</text>`;
+    r.slice(1).forEach((line,li)=>{
+      out+=`<text x="${x+bw/2}" y="${y+44+li*18}" text-anchor="middle" fill="#55556a" font-size="10" font-family="JetBrains Mono">${line}</text>`;
+    });
+  });
+  out+=`<text x="${W/2}" y="40" text-anchor="middle" fill="#e8e8f0" font-size="12" font-weight="600" font-family="JetBrains Mono">Functional requirements</text>`;
+  return out;
+}
+
+function flowH(s,nodes,labels){
+  const W=620,n=nodes.length;
+  const bw=100,bh=44,gap=(W-n*bw)/(n+1),y=140;
+  let out='';
+  nodes.forEach((nd,i)=>{
+    const x=gap+(bw+gap)*i;
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="${nd.c}20" stroke="${nd.c}60" stroke-width="1"/>`;
+    out+=`<text x="${x+bw/2}" y="${y+26}" text-anchor="middle" fill="${nd.c}" font-size="10" font-weight="600" font-family="JetBrains Mono">${nd.l}</text>`;
+    if(i<n-1){
+      const ax=x+bw+2,ay=y+bh/2;
+      out+=`<line x1="${ax}" y1="${ay}" x2="${ax+gap-4}" y2="${ay}" stroke="${nd.c}80" stroke-width="1.5" marker-end="url(#arrow)"/>`;
+      if(labels[i]){out+=`<text x="${ax+gap/2}" y="${ay-8}" text-anchor="middle" fill="#55556a" font-size="9" font-family="JetBrains Mono">${labels[i]}</text>`;}
+    }
+  });
+  out=`<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#55556a"/></marker></defs>`+out;
+  return out;
+}
+
+function schema(s,tbl,fields){
+  const W=620,bw=300,x=(W-bw)/2,y=30;
+  let out=`<rect x="${x}" y="${y}" width="${bw}" height="${30+fields.length*22+10}" rx="8" fill="#7c6af720" stroke="#7c6af760" stroke-width="1"/>`;
+  out+=`<text x="${x+bw/2}" y="${y+20}" text-anchor="middle" fill="#7c6af7" font-size="11" font-weight="600" font-family="JetBrains Mono">${tbl}</text>`;
+  out+=`<line x1="${x+10}" y1="${y+28}" x2="${x+bw-10}" y2="${y+28}" stroke="#7c6af730" stroke-width="1"/>`;
+  fields.forEach((f,i)=>{
+    const pk=f.includes('PK'),idx=f.includes('INDEX');
+    const col=pk?'#f7c842':idx?'#42f7c8':'#55556a';
+    out+=`<text x="${x+16}" y="${y+46+i*22}" fill="${col}" font-size="10" font-family="JetBrains Mono">${f}</text>`;
+  });
+  return out;
+}
+
+function algo(s,title,steps){
+  const W=620,bh=26,pad=16,x=40,startY=36,bw=W-2*x;
+  let out=`<text x="${W/2}" y="24" text-anchor="middle" fill="#e8e8f0" font-size="12" font-weight="600" font-family="JetBrains Mono">${title}</text>`;
+  const colors=['#7c6af7','#42f7c8','#f7c842','#42a9f7','#f742c8','#f7426a'];
+  steps.forEach((step,i)=>{
+    const y=startY+i*(bh+6);const c=colors[i%colors.length];
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="5" fill="${c}12" stroke="${c}40" stroke-width="1"/>`;
+    out+=`<text x="${x+pad}" y="${y+17}" fill="${c}" font-size="10" font-family="JetBrains Mono">${step}</text>`;
+  });
+  return out;
+}
+
+function scaleArch(){
+  const W=620,H=300;
+  const boxes=[
+    {x:10,y:120,w:80,h:40,c:'#7c6af7',l:'Client'},
+    {x:130,y:80,w:100,h:40,c:'#42a9f7',l:'CDN Edge'},
+    {x:130,y:140,w:100,h:40,c:'#f742c8',l:'API Gateway'},
+    {x:280,y:100,w:100,h:40,c:'#42f7c8',l:'URL Service'},
+    {x:430,y:60,w:90,h:40,c:'#f7426a',l:'Redis Cache'},
+    {x:430,y:120,w:90,h:40,c:'#f7c842',l:'PostgreSQL'},
+    {x:430,y:180,w:90,h:40,c:'#55556a',l:'Read Replica'},
+  ];
+  const arrows=[
+    {x1:90,y1:140,x2:130,y2:140,c:'#7c6af7',l:'all traffic'},
+    {x1:230,y1:100,x2:280,y2:115,c:'#42a9f7',l:'cache miss'},
+    {x1:230,y1:160,x2:280,y2:125,c:'#f742c8',l:'POST /shorten'},
+    {x1:380,y1:115,x2:430,y2:80,c:'#42f7c8',l:'READ'},
+    {x1:380,y1:120,x2:430,y2:135,c:'#42f7c8',l:'WRITE'},
+    {x1:430,y1:155,x2:430,y2:180,c:'#f7c842',l:'replicate'},
+  ];
+  let out=`<defs><marker id="ar2" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#55556a"/></marker></defs>`;
+  out+=`<text x="${W/2}" y="22" text-anchor="middle" fill="#e8e8f0" font-size="12" font-weight="600" font-family="JetBrains Mono">Scale-out architecture</text>`;
+  arrows.forEach(a=>{out+=`<line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="${a.c}70" stroke-width="1.5" marker-end="url(#ar2)"/>`;out+=`<text x="${(a.x1+a.x2)/2}" y="${(a.y1+a.y2)/2-5}" text-anchor="middle" fill="#55556a" font-size="9" font-family="JetBrains Mono">${a.l}</text>`;});
+  boxes.forEach(b=>{out+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${b.c}20" stroke="${b.c}60" stroke-width="1"/>`;out+=`<text x="${b.x+b.w/2}" y="${b.y+b.h/2+4}" text-anchor="middle" fill="${b.c}" font-size="10" font-weight="600" font-family="JetBrains Mono">${b.l}</text>`;});
+  return out;
+}
+
+renderAll();
+</script>
+</body>
+</html>
